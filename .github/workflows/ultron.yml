@@ -1,0 +1,121 @@
+name: APK do Ultron
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.7'}
+      - name: Criar o projeto
+        run: |
+          mkdir -p app/src/main/java/jarvis/bolha
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.5.2' }
+          android {
+            namespace 'jarvis.bolha'
+            compileSdk 34
+            defaultConfig { applicationId 'jarvis.ultron'; minSdk 26; targetSdk 33; versionCode 1; versionName '1' }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+            <application android:label="Ultron">
+              <activity android:name=".Main" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+              <service android:name=".Bolha"/>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/jarvis/bolha/Main.java <<'EOF'
+          package jarvis.bolha;
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.provider.Settings;
+          public class Main extends Activity {
+            protected void onResume() {
+              super.onResume();
+              if (Settings.canDrawOverlays(this)) {
+                startForegroundService(new Intent(this, Bolha.class));
+                finish();
+              } else {
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+              }
+            }
+          }
+          EOF
+          cat > app/src/main/java/jarvis/bolha/Bolha.java <<'EOF'
+          package jarvis.bolha;
+          import android.app.*;
+          import android.content.Intent;
+          import android.graphics.*;
+          import android.graphics.drawable.GradientDrawable;
+          import android.net.Uri;
+          import android.os.IBinder;
+          import android.view.*;
+          import android.widget.TextView;
+          public class Bolha extends Service {
+            WindowManager wm; TextView v;
+            public IBinder onBind(Intent i) { return null; }
+            public void onCreate() {
+              super.onCreate();
+              getSystemService(NotificationManager.class).createNotificationChannel(
+                  new NotificationChannel("j", "Jarvis", NotificationManager.IMPORTANCE_LOW));
+              startForeground(1, new Notification.Builder(this, "j").setContentTitle("Ultron ativo")
+                  .setSmallIcon(android.R.drawable.ic_btn_speak_now).build());
+              int t = (int) (80 * getResources().getDisplayMetrics().density);
+              v = new TextView(this);
+              v.setText("ULTRON"); v.setTextColor(0xFFFF4040); v.setTextSize(13); v.setGravity(Gravity.CENTER);
+              GradientDrawable f = new GradientDrawable();
+              f.setShape(GradientDrawable.OVAL); f.setColor(0xEE140000); f.setStroke(t / 14, 0xFFFF4040);
+              v.setBackground(f);
+              final WindowManager.LayoutParams p = new WindowManager.LayoutParams(t, t,
+                  WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                  WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+              v.setOnTouchListener(new View.OnTouchListener() {
+                float x, y; int px, py; boolean moveu;
+                public boolean onTouch(View w, MotionEvent e) {
+                  int dx = (int) (e.getRawX() - x), dy = (int) (e.getRawY() - y);
+                  if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                    x = e.getRawX(); y = e.getRawY(); px = p.x; py = p.y; moveu = false;
+                  } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                    if (Math.abs(dx) + Math.abs(dy) > 50) moveu = true;
+                    if (moveu) { p.x = px + dx; p.y = py + dy; wm.updateViewLayout(v, p); }
+                  } else if (e.getAction() == MotionEvent.ACTION_UP && !moveu) {
+                    if (e.getEventTime() - e.getDownTime() > 800) stopSelf();
+                    else abrir();
+                  }
+                  return true;
+                }
+              });
+              wm = getSystemService(WindowManager.class);
+              p.y = 300;
+              wm.addView(v, p);
+            }
+            void abrir() {
+              android.widget.Toast.makeText(this, "Abrindo o Ultron...", android.widget.Toast.LENGTH_SHORT).show();
+              Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://claude.ai/artifact/Aryxnv24amB2RV8927TzgW"))
+                  .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+              try { startActivity(i.setPackage("com.android.chrome")); }
+              catch (Exception e) { startActivity(i.setPackage(null)); }
+            }
+            public void onDestroy() { if (v != null) wm.removeView(v); super.onDestroy(); }
+          }
+          EOF
+      - run: gradle :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: {name: ultron-apk, path: app/build/outputs/apk/debug/app-debug.apk}
