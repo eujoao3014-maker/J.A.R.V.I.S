@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#191c22">
+<title>IMB.IMOVEIS</title>
+<style>
+:root{--bg:#f5f0e8;--panel:#fffdf8;--panel2:#eee5d8;--line:#c8a86a;--text:#302219;--muted:#817367;--purple:#d8b66e;--gold:#c8a15c;--wood:#38251c;--wood2:#523729}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;padding-bottom:94px}
+header{padding:22px 20px 12px;max-width:760px;margin:auto;background:linear-gradient(120deg,#38251c,#523729);color:#fff;border-bottom:3px solid var(--gold)}
+.location{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700;margin-bottom:24px}
+.location .pin{font-size:25px}.location button{border:0;background:none;color:#fff;font-size:26px;padding:0}
+.search{height:58px;border-radius:35px;background:#f1e9de;display:flex;align-items:center;gap:14px;padding:0 20px;margin-bottom:25px}
+.search span{font-size:26px;color:#523729}.search input{background:none;border:0;outline:0;color:#302219;font-size:17px;width:100%}.search input::placeholder{color:#88796b}
+.categories{display:flex;gap:10px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}.categories button{white-space:nowrap;border:1.5px solid #c8a86a;border-radius:30px;background:transparent;color:#fff;padding:12px 21px;font-size:16px;font-weight:700}.categories button.active,.categories button:hover{border-color:#e4c98e;background:#c8a15c;color:#2c1d14}
+main{max-width:760px;margin:25px auto;padding:0 20px}
+.heading{display:flex;align-items:end;justify-content:space-between;margin:20px 0 15px}.heading h1{font-size:24px;margin:0;font-family:Georgia,serif}.heading small{color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.card{background:var(--panel);border:1px solid #d6bd8a;border-radius:14px;overflow:hidden;box-shadow:0 5px 18px #38251c0a}.card img{width:100%;height:145px;object-fit:cover;background:#eee5d8}.card .details{padding:12px}.card h3{font-size:15px;margin:0 0 8px}.price{font-weight:800;color:#68472f;font-size:17px}.meta{font-size:12px;color:var(--muted);margin-top:7px}
+.empty{border:1px dashed #c8a86a;border-radius:14px;padding:38px 20px;text-align:center;color:var(--muted);line-height:1.5;background:#fffdf8}.empty .symbol{font-size:35px;margin-bottom:10px}
+.panel{background:var(--panel);border:1px solid #d6bd8a;border-radius:14px;padding:17px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{margin-bottom:13px}.field.full{grid-column:1/-1}label{display:block;font-size:13px;color:#49372c;margin-bottom:7px}
+input,textarea,select{width:100%;padding:12px;border-radius:9px;border:1px solid #d6c8b6;background:#fff;color:#302219;font:inherit}textarea{min-height:90px;resize:vertical}
+.upload{border:1px dashed var(--gold);border-radius:12px;padding:15px;text-align:center;color:var(--muted);background:#faf6ef}.upload input{border:0;background:none;padding:10px 0}
+#previews{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.preview{position:relative;height:90px}.preview img{width:100%;height:100%;object-fit:cover;border-radius:8px}.preview button{position:absolute;right:4px;top:4px;border:0;border-radius:50%;background:#38251c;color:#fff}
+.primary{width:100%;padding:14px;border:1px solid var(--gold);border-radius:10px;background:#38251c;color:#fff;font-weight:700;font-size:15px}
+.hidden{display:none!important}.muted{color:var(--muted)}.screen-title{font-size:24px;margin:5px 0 8px;font-family:Georgia,serif}.sub{color:var(--muted);font-size:14px;line-height:1.45;margin:0 0 20px}
+.bottom{position:fixed;z-index:5;bottom:0;left:0;right:0;background:linear-gradient(120deg,#38251c,#523729);border-top:2px solid var(--gold);padding:9px 7px calc(9px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);box-shadow:0 -5px 20px #38251c20}
+.bottom button{border:0;background:none;color:#f4eadb;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;font-size:12px;padding:4px 0}.bottom button.active{color:#e4c17c}.bottom .ico{font-size:24px;line-height:1}
+.toast{font-size:13px;color:#8c7045;margin-top:10px}
+@media(min-width:650px){header,main{padding-left:28px;padding-right:28px}.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head>
+<body>
+<header>
+ <div class="location"><span class="pin">⌖</span><span id="locationText">Escolher localização</span><button aria-label="Alterar localização" onclick="editLocation()">›</button><span style="margin-left:auto;font-size:23px">♧</span></div>
+ <div class="search"><span>⌕</span><input id="search" placeholder="Buscar imóveis" oninput="renderListings()"></div>
+ <div class="categories" id="categories">
+  <button class="active" onclick="setCategory('Todos',this)">Tudo</button><button onclick="setCategory('Casa',this)">Casas</button><button onclick="setCategory('Apartamento',this)">Apartamentos</button><button onclick="setCategory('Terreno',this)">Terrenos</button><button onclick="setCategory('Comercial',this)">Comerciais</button>
+ </div>
+</header>
+<main>
+<section id="home">
+ <div class="heading"><h1>Imóveis para você</h1><small id="count">0 anúncios</small></div>
+ <div id="cards" class="cards"></div>
+ <div id="empty" class="empty"><div class="symbol">⌂</div><strong>Nenhum imóvel anunciado ainda</strong><br>Os imóveis reais cadastrados aparecerão aqui.</div>
+</section>
+<section id="explore" class="hidden">
+ <h1 class="screen-title">Explorar imóveis</h1><p class="sub">Pesquise por localização, tipo ou nome do anúncio.</p>
+ <div class="panel"><label for="search2">O que você procura?</label><input id="search2" placeholder="Ex.: apartamento em Brasília" oninput="document.getElementById('search').value=this.value;renderListings()"></div>
+</section>
+<section id="add" class="hidden">
+ <h1 class="screen-title">Anunciar imóvel</h1><p class="sub">Cadastre seu imóvel e adicione fotos diretamente da galeria do celular.</p>
+ <form class="panel" id="listingForm">
+  <div class="formgrid">
+   <div class="field full"><label>Título do anúncio *</label><input id="title" required placeholder="Ex.: Casa com quintal"></div>
+   <div class="field"><label>Preço (R$) *</label><input id="price" type="number" min="1" required placeholder="350000"></div>
+   <div class="field"><label>Tipo</label><select id="type"><option>Casa</option><option>Apartamento</option><option>Terreno</option><option>Comercial</option><option>Outro</option></select></div>
+   <div class="field full"><label>Localização *</label><input id="city" required placeholder="Cidade e bairro"></div>
+   <div class="field"><label>Quartos</label><input id="rooms" type="number" min="0" placeholder="3"></div>
+   <div class="field"><label>Área (m²)</label><input id="area" type="number" min="0" placeholder="90"></div>
+   <div class="field full"><label>Descrição</label><textarea id="description" placeholder="Detalhes do imóvel..."></textarea></div>
+   <div class="field full"><label>Fotos do imóvel</label><div class="upload">📷<br><strong>Selecionar fotos da galeria</strong><input id="photos" type="file" accept="image/*" multiple><div id="previews"></div></div></div>
+  </div>
+  <button class="primary" type="submit">Publicar anúncio</button><div class="toast">Os dados ficam salvos neste navegador nesta versão de demonstração.</div>
+ </form>
+</section>
+<section id="chat" class="hidden"><h1 class="screen-title">Chat</h1><div class="empty">Suas conversas com interessados aparecerão aqui quando o sistema de mensagens estiver conectado.</div></section>
+<section id="account" class="hidden"><h1 class="screen-title">Conta</h1><div class="panel"><strong>IMB.IMOVEIS</strong><p class="muted">Área de conta. Login e perfis serão ativados na versão conectada.</p></div></section>
+</main>
+<nav class="bottom">
+ <button class="active" onclick="showTab('home',this)"><span class="ico">⌂</span>Início</button>
+ <button onclick="showTab('explore',this)"><span class="ico">⌕</span>Explorar</button>
+ <button onclick="showTab('add',this)"><span class="ico">⊕</span>Anunciar</button>
+ <button onclick="showTab('chat',this)"><span class="ico">▢</span>Chat</button>
+ <button onclick="showTab('account',this)"><span class="ico">♙</span>Conta</button>
+</nav>
+<script>
+const DB='imb_mobile_listings_v3';let listings=[];let selectedFiles=[];let category='Todos';
+try{listings=JSON.parse(localStorage.getItem(DB)||'[]')}catch(e){}
+function showTab(id,btn){['home','explore','add','chat','account'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));document.querySelectorAll('.bottom button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');else document.querySelectorAll('.bottom button')[0].classList.add('active');}
+function editLocation(){const v=prompt('Qual cidade ou bairro deseja usar?');if(v)document.getElementById('locationText').textContent=v}
+function setCategory(v,btn){category=v;document.querySelectorAll('.categories button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderListings()}
+const photos=document.getElementById('photos');
+photos.addEventListener('change',()=>{selectedFiles=Array.from(photos.files||[]);renderPreviews()});
+function renderPreviews(){const p=document.getElementById('previews');p.innerHTML='';selectedFiles.forEach((f,i)=>{const d=document.createElement('div');d.className='preview';const im=document.createElement('img');im.src=URL.createObjectURL(f);const b=document.createElement('button');b.type='button';b.textContent='×';b.onclick=()=>{selectedFiles.splice(i,1);renderPreviews()};d.append(im,b);p.append(d)})}
+function save(){try{localStorage.setItem(DB,JSON.stringify(listings));return true}catch(e){alert('As imagens excederam o espaço disponível. Tente selecionar menos fotos ou imagens menores.');return false}}
+document.getElementById('listingForm').addEventListener('submit',async e=>{e.preventDefault();const data=await Promise.all(selectedFiles.map(f=>new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>resolve(null);r.readAsDataURL(f)})));const item={id:Date.now(),title:title.value.trim(),price:Number(price.value),type:type.value,city:city.value.trim(),rooms:rooms.value,area:area.value,description:description.value,photos:data.filter(Boolean)};listings.unshift(item);if(!save()){listings.shift();return}e.target.reset();selectedFiles=[];renderPreviews();renderListings();showTab('home');alert('Anúncio salvo!')});
+function renderListings(){const q=document.getElementById('search').value.toLowerCase();const found=listings.filter(x=>(category==='Todos'||x.type===category)&&[x.title,x.city,x.type].join(' ').toLowerCase().includes(q));const box=document.getElementById('cards');box.innerHTML='';document.getElementById('count').textContent=found.length+' anúncios';document.getElementById('empty').classList.toggle('hidden',found.length>0);found.forEach(x=>{const c=document.createElement('article');c.className='card';if(x.photos&&x.photos[0]){const im=document.createElement('img');im.src=x.photos[0];im.alt='Foto do imóvel';c.append(im)}const d=document.createElement('div');d.className='details';const h=document.createElement('h3');h.textContent=x.title;const p=document.createElement('div');p.className='price';p.textContent=Number(x.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});const m=document.createElement('div');m.className='meta';m.textContent=x.city+' • '+x.type+(x.rooms?' • '+x.rooms+' quartos':'');d.append(h,p,m);c.append(d);box.append(c)})}
+renderListings();
+</script></body></html>
